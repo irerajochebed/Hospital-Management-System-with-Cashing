@@ -1,4 +1,4 @@
-package org.example.com.hospitalmanagementsystem.security;
+package org.example.com.hospitalmanagementsystem.authentication;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

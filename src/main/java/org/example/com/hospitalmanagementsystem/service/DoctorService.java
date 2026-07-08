@@ -10,11 +10,16 @@ import org.example.com.hospitalmanagementsystem.entity.Hospital;
 import org.example.com.hospitalmanagementsystem.entity.HospitalService;
 import org.example.com.hospitalmanagementsystem.exception.BadRequestException;
 import org.example.com.hospitalmanagementsystem.exception.ResourceNotFoundException;
+import org.example.com.hospitalmanagementsystem.notification.EmailService;
 import org.example.com.hospitalmanagementsystem.repository.DoctorRepository;
 import org.example.com.hospitalmanagementsystem.repository.HospitalRepository;
 import org.example.com.hospitalmanagementsystem.repository.HospitalServiceRepository;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,8 +35,12 @@ public class DoctorService {
     private final HospitalRepository hospitalRepository;
     private final HospitalServiceRepository serviceRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "doctors", allEntries = true)
+    })
     public DoctorResponse createDoctor(DoctorCreateRequest request, CustomUserDetails adminDetails) {
         if (doctorRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("Doctor email already exists: " + request.getEmail());
@@ -67,10 +76,17 @@ public class DoctorService {
                 .build();
 
         doctor = doctorRepository.save(doctor);
+        
+        emailService.sendDoctorCreatedEmail(doctor.getEmail(), doctor.getFullName(), request.getEmail(), request.getPassword());
+        
         return toResponse(doctor);
     }
 
     @Transactional
+    @Caching(
+            put = { @CachePut(value = "doctors", key = "#doctorId") },
+            evict = { @CacheEvict(value = "doctors", allEntries = true) }
+    )
     public DoctorResponse updateDoctor(Long doctorId, DoctorUpdateRequest request, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         Doctor doctor = getDoctorInHospital(doctorId, hospital.getId());
@@ -103,6 +119,7 @@ public class DoctorService {
     }
 
     @Transactional
+    @CacheEvict(value = "doctors", allEntries = true)
     public DoctorResponse toggleDoctorStatus(Long doctorId, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         Doctor doctor = getDoctorInHospital(doctorId, hospital.getId());
@@ -112,6 +129,7 @@ public class DoctorService {
     }
 
     @Transactional
+    @CacheEvict(value = "doctors", allEntries = true)
     public void deleteDoctor(Long doctorId, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         Doctor doctor = getDoctorInHospital(doctorId, hospital.getId());
@@ -124,6 +142,7 @@ public class DoctorService {
         doctorRepository.delete(doctor);
     }
 
+    @Cacheable(value = "doctors", key = "'hospital_' + #adminDetails.userId")
     public List<DoctorResponse> getDoctors(CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         return doctorRepository.findByHospitalId(hospital.getId())
@@ -138,6 +157,7 @@ public class DoctorService {
         return toResponse(doctor);
     }
 
+    @Cacheable(value = "doctors", key = "#id")
     public DoctorResponse getDoctorById(Long id) {
         Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with id: " + id));

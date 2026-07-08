@@ -6,6 +6,7 @@ import org.example.com.hospitalmanagementsystem.enums.AppointmentStatus;
 import org.example.com.hospitalmanagementsystem.repository.AppointmentRepository;
 import org.example.com.hospitalmanagementsystem.repository.DoctorRepository;
 import org.example.com.hospitalmanagementsystem.repository.PatientRepository;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -20,6 +21,7 @@ public class ReportService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
 
+    @Cacheable(value = "reports", key = "'full_report'")
     public ReportResponse generateReport() {
         LocalDate today = LocalDate.now();
         LocalDate weekStart = today.with(WeekFields.of(Locale.getDefault()).dayOfWeek(), 1);

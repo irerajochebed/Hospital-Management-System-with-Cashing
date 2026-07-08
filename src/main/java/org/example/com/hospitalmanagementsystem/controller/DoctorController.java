@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.com.hospitalmanagementsystem.dto.request.DoctorCreateRequest;
 import org.example.com.hospitalmanagementsystem.dto.request.DoctorUpdateRequest;
 import org.example.com.hospitalmanagementsystem.dto.response.DoctorResponse;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
 import org.example.com.hospitalmanagementsystem.service.DoctorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

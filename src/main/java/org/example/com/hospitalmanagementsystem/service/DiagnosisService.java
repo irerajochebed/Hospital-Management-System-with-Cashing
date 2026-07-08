@@ -9,9 +9,10 @@ import org.example.com.hospitalmanagementsystem.enums.AppointmentStatus;
 import org.example.com.hospitalmanagementsystem.exception.BadRequestException;
 import org.example.com.hospitalmanagementsystem.exception.ResourceNotFoundException;
 import org.example.com.hospitalmanagementsystem.exception.UnauthorizedException;
+import org.example.com.hospitalmanagementsystem.notification.EmailService;
 import org.example.com.hospitalmanagementsystem.repository.AppointmentRepository;
 import org.example.com.hospitalmanagementsystem.repository.DiagnosisRepository;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class DiagnosisService {
 
     private final DiagnosisRepository diagnosisRepository;
     private final AppointmentRepository appointmentRepository;
+    private final EmailService emailService;
 
     @Value("${app.upload.dir}")
     private String uploadDir;
@@ -100,6 +102,13 @@ public class DiagnosisService {
         diagnosis.setPrescriptionFileName(file.getOriginalFilename());
 
         diagnosis = diagnosisRepository.save(diagnosis);
+        
+        emailService.sendDiagnosisUploadedEmail(
+                appointment.getPatient().getEmail(),
+                appointment.getPatient().getFullName(),
+                appointment.getDoctor().getFullName()
+        );
+        
         return toResponse(diagnosis);
     }
 

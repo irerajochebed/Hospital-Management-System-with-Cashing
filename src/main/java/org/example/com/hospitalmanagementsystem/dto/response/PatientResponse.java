@@ -4,12 +4,13 @@ import lombok.Builder;
 import lombok.Data;
 import org.example.com.hospitalmanagementsystem.enums.Gender;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
 @Builder
-public class PatientResponse {
+public class PatientResponse implements Serializable {
     private Long id;
     private String nationalId;
     private String fullName;

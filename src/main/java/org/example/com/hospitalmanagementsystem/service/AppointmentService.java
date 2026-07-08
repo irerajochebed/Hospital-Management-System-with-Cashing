@@ -14,11 +14,12 @@ import org.example.com.hospitalmanagementsystem.enums.AppointmentStatus;
 import org.example.com.hospitalmanagementsystem.exception.BadRequestException;
 import org.example.com.hospitalmanagementsystem.exception.ResourceNotFoundException;
 import org.example.com.hospitalmanagementsystem.exception.UnauthorizedException;
+import org.example.com.hospitalmanagementsystem.notification.EmailService;
 import org.example.com.hospitalmanagementsystem.repository.AppointmentRepository;
 import org.example.com.hospitalmanagementsystem.repository.DoctorRepository;
 import org.example.com.hospitalmanagementsystem.repository.HospitalServiceRepository;
 import org.example.com.hospitalmanagementsystem.repository.PatientRepository;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class AppointmentService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final HospitalServiceRepository serviceRepository;
+    private final EmailService emailService;
 
     private static final int MAX_APPOINTMENTS_PER_DOCTOR_PER_DAY = 4;
 
@@ -93,6 +95,14 @@ public class AppointmentService {
                 .build();
 
         appointment = appointmentRepository.save(appointment);
+        
+        emailService.sendAppointmentBookedEmail(
+                patient.getEmail(),
+                patient.getFullName(),
+                request.getAppointmentDate().toString(),
+                request.getAppointmentTime().toString()
+        );
+        
         return toResponse(appointment);
     }
 
@@ -128,7 +138,17 @@ public class AppointmentService {
             throw new BadRequestException("Only PENDING appointments can be approved");
         }
         appointment.setStatus(AppointmentStatus.APPROVED);
-        return toResponse(appointmentRepository.save(appointment));
+        AppointmentResponse response = toResponse(appointmentRepository.save(appointment));
+        
+        emailService.sendAppointmentApprovedEmail(
+                appointment.getPatient().getEmail(),
+                appointment.getPatient().getFullName(),
+                appointment.getDoctor().getFullName(),
+                appointment.getAppointmentDate().toString(),
+                appointment.getAppointmentTime().toString()
+        );
+        
+        return response;
     }
 
     @Transactional
@@ -138,7 +158,15 @@ public class AppointmentService {
             throw new BadRequestException("Only PENDING appointments can be rejected");
         }
         appointment.setStatus(AppointmentStatus.REJECTED);
-        return toResponse(appointmentRepository.save(appointment));
+        AppointmentResponse response = toResponse(appointmentRepository.save(appointment));
+        
+        emailService.sendAppointmentRejectedEmail(
+                appointment.getPatient().getEmail(),
+                appointment.getPatient().getFullName(),
+                appointment.getAppointmentDate().toString()
+        );
+        
+        return response;
     }
 
     @Transactional

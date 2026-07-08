@@ -4,7 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.com.hospitalmanagementsystem.dto.request.HospitalRegistrationRequest;
 import org.example.com.hospitalmanagementsystem.dto.response.HospitalResponse;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
 import org.example.com.hospitalmanagementsystem.service.HospitalService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

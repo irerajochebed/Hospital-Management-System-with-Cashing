@@ -1,4 +1,4 @@
-package org.example.com.hospitalmanagementsystem.security;
+package org.example.com.hospitalmanagementsystem.authentication;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

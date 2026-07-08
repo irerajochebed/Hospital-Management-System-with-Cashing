@@ -9,7 +9,10 @@ import org.example.com.hospitalmanagementsystem.exception.BadRequestException;
 import org.example.com.hospitalmanagementsystem.exception.ResourceNotFoundException;
 import org.example.com.hospitalmanagementsystem.repository.HospitalRepository;
 import org.example.com.hospitalmanagementsystem.repository.HospitalServiceRepository;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,7 @@ public class HospitalServiceMgmt {
     private final HospitalRepository hospitalRepository;
 
     @Transactional
+    @CacheEvict(value = "services", allEntries = true)
     public HospitalServiceResponse createService(HospitalServiceRequest request, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
 
@@ -42,6 +46,7 @@ public class HospitalServiceMgmt {
     }
 
     @Transactional
+    @CacheEvict(value = "services", allEntries = true)
     public HospitalServiceResponse updateService(Long serviceId, HospitalServiceRequest request, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         HospitalService service = serviceRepository.findByIdAndHospitalId(serviceId, hospital.getId())
@@ -61,6 +66,7 @@ public class HospitalServiceMgmt {
     }
 
     @Transactional
+    @CacheEvict(value = "services", allEntries = true)
     public void deleteService(Long serviceId, CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         HospitalService service = serviceRepository.findByIdAndHospitalId(serviceId, hospital.getId())
@@ -70,6 +76,7 @@ public class HospitalServiceMgmt {
         serviceRepository.delete(service);
     }
 
+    @Cacheable(value = "services", key = "'hospital_' + #adminDetails.userId")
     public List<HospitalServiceResponse> getServices(CustomUserDetails adminDetails) {
         Hospital hospital = getAdminHospital(adminDetails);
         return serviceRepository.findByHospitalId(hospital.getId())
@@ -78,6 +85,7 @@ public class HospitalServiceMgmt {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(value = "services", key = "'all'")
     public List<HospitalServiceResponse> getAllServices() {
         return serviceRepository.findAll()
                 .stream()

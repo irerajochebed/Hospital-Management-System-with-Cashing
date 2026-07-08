@@ -1,10 +1,8 @@
-package org.example.com.hospitalmanagementsystem.service;
+package org.example.com.hospitalmanagementsystem.authentication;
 
 import lombok.RequiredArgsConstructor;
 import org.example.com.hospitalmanagementsystem.dto.request.LoginRequest;
 import org.example.com.hospitalmanagementsystem.dto.response.AuthResponse;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
-import org.example.com.hospitalmanagementsystem.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;

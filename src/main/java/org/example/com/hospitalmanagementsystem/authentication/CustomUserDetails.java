@@ -1,4 +1,4 @@
-package org.example.com.hospitalmanagementsystem.security;
+package org.example.com.hospitalmanagementsystem.authentication;
 
 import org.example.com.hospitalmanagementsystem.enums.Role;
 import org.springframework.security.core.GrantedAuthority;

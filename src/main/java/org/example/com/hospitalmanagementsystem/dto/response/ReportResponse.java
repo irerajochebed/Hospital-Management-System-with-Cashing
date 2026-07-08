@@ -3,12 +3,13 @@ package org.example.com.hospitalmanagementsystem.dto.response;
 import lombok.Builder;
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 
 @Data
 @Builder
-public class ReportResponse {
+public class ReportResponse implements Serializable {
     private long totalPatients;
     private long totalDoctors;
     private long totalAppointments;

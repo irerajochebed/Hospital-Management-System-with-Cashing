@@ -9,9 +9,13 @@ import org.example.com.hospitalmanagementsystem.enums.AppointmentStatus;
 import org.example.com.hospitalmanagementsystem.exception.BadRequestException;
 import org.example.com.hospitalmanagementsystem.exception.ResourceNotFoundException;
 import org.example.com.hospitalmanagementsystem.exception.UnauthorizedException;
+import org.example.com.hospitalmanagementsystem.notification.EmailService;
 import org.example.com.hospitalmanagementsystem.repository.AppointmentRepository;
 import org.example.com.hospitalmanagementsystem.repository.PatientRepository;
-import org.example.com.hospitalmanagementsystem.security.CustomUserDetails;
+import org.example.com.hospitalmanagementsystem.authentication.CustomUserDetails;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +32,7 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     @Transactional
     public PatientResponse register(PatientRegistrationRequest request) {
@@ -52,6 +57,9 @@ public class PatientService {
                 .build();
 
         patient = patientRepository.save(patient);
+        
+        emailService.sendWelcomeEmail(patient.getEmail(), patient.getFullName());
+        
         return toResponse(patient);
     }
 
@@ -60,10 +68,12 @@ public class PatientService {
         return toResponse(patient);
     }
 
+    @Cacheable(value = "patients", key = "#id")
     public PatientResponse getPatientByIdForAdmin(Long id) {
         return toResponse(getPatientById(id));
     }
 
+    @Cacheable(value = "patients", key = "'all'")
     public List<PatientResponse> getAllPatients() {
         return patientRepository.findAll()
                 .stream()
@@ -72,6 +82,10 @@ public class PatientService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "patients", key = "#patientId"),
+            @CacheEvict(value = "patients", key = "'all'")
+    })
     public PatientResponse updateProfile(Long patientId, PatientUpdateRequest request, CustomUserDetails userDetails) {
         validateOwnership(patientId, userDetails);
         Patient patient = getPatientById(patientId);
@@ -100,6 +114,10 @@ public class PatientService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "patients", key = "#patientId"),
+            @CacheEvict(value = "patients", key = "'all'")
+    })
     public void deleteAccount(Long patientId, CustomUserDetails userDetails) {
         validateOwnership(patientId, userDetails);
         Patient patient = getPatientById(patientId);
